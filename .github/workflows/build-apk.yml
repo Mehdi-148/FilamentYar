@@ -1,4 +1,4 @@
-name: Build FilamentYar 1.6.1 APK
+name: Build FilamentYar 1.6.3 APK
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'FilamentYar-1.6.1-Fixed.zip'
+      - 'FilamentYar-1.6.3-Settings-Buttons.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -21,7 +21,7 @@ jobs:
         run: |
           set -e
 
-          ZIP_FILE="FilamentYar-1.6.1-Fixed.zip"
+          ZIP_FILE="FilamentYar-1.6.3-Settings-Buttons.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found!"
@@ -81,7 +81,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FilamentYar-1.6.1-Fixed-APK
+          name: FilamentYar-1.6.3-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
