@@ -15,6 +15,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract Project ZIP
+        run: |
+          mkdir -p extracted
+          find . -maxdepth 1 -type f -iname "*.zip" \
+            -exec unzip -oq {} -d extracted \;
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
@@ -29,12 +35,34 @@ jobs:
             platform-tools
 
       - name: Build APK
+        id: build
         run: |
+          GRADLEW_PATH=$(find . -type f -name gradlew \
+            -not -path '*/.git/*' -print -quit)
+
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "ERROR: gradlew not found. Check the uploaded ZIP."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          cd "$PROJECT_DIR"
+
           chmod +x gradlew
           ./gradlew assembleDebug
+
+          APK_PATH=$(find app/build/outputs/apk/debug \
+            -name "*.apk" -type f -print -quit)
+
+          if [ -z "$APK_PATH" ]; then
+            echo "ERROR: APK was not generated."
+            exit 1
+          fi
+
+          echo "path=$PROJECT_DIR/$APK_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FilamentYar-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.build.outputs.path }}
