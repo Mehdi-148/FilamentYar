@@ -1,5 +1,4 @@
-
-name: Build FilamentYar Version 1.6 APK
+name: Build FilamentYar 1.6.1 APK
 
 on:
   workflow_dispatch:
@@ -7,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'FilamentYar-Version-1.6.zip'
+      - 'FilamentYar-1.6.1-Fixed.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -22,21 +21,23 @@ jobs:
         run: |
           set -e
 
-          if [ ! -f "FilamentYar-Version-1.6.zip" ]; then
+          ZIP_FILE="FilamentYar-1.6.1-Fixed.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
             echo "ERROR: Project ZIP not found!"
             exit 1
           fi
 
-          unzip -t FilamentYar-Version-1.6.zip
+          unzip -t "$ZIP_FILE"
           mkdir -p project
-          unzip -oq FilamentYar-Version-1.6.zip -d project
+          unzip -oq "$ZIP_FILE" -d project
 
-          if [ ! -f "project/settings.gradle" ] && [ ! -f "project/settings.gradle.kts" ]; then
-            echo "ERROR: Gradle project files not found!"
+          if [ ! -f project/settings.gradle ] && [ ! -f project/settings.gradle.kts ]; then
+            echo "ERROR: Gradle settings file not found!"
             exit 1
           fi
 
-          if [ ! -f "project/app/build.gradle" ] && [ ! -f "project/app/build.gradle.kts" ]; then
+          if [ ! -f project/app/build.gradle ] && [ ! -f project/app/build.gradle.kts ]; then
             echo "ERROR: Android app module not found!"
             exit 1
           fi
@@ -80,7 +81,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FilamentYar-Version-1.6-APK
+          name: FilamentYar-1.6.1-Fixed-APK
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
