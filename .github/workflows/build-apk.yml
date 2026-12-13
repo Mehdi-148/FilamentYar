@@ -12,29 +12,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract ZIP Files
+      - name: Extract Project ZIP
         run: |
           mkdir -p extracted
 
-          while IFS= read -r -d '' zipfile; do
-            echo "Extracting: $zipfile"
-            unzip -oq "$zipfile" -d extracted
-          done < <(find . -maxdepth 3 -type f -iname "*.zip" \
-            -not -path "./extracted/*" -print0)
-
-      - name: Debug Project Structure
-        run: |
-          echo "Searching for Android project..."
-
-          find . -maxdepth 6 -type f \
-            \( -name "gradlew" \
-            -o -name "settings.gradle" \
-            -o -name "settings.gradle.kts" \
-            -o -name "build.gradle" \
-            -o -name "build.gradle.kts" \) -print
+          for file in ./*.zip; do
+            [ -f "$file" ] || continue
+            unzip -oq "$file" -d extracted
+          done
 
       - name: Set up JDK
         uses: actions/setup-java@v4
@@ -49,49 +37,20 @@ jobs:
           packages: |
             platform-tools
 
-      - name: Find and Build Android Project
-        id: build
-        shell: bash
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
         run: |
-          GRADLEW_PATH=$(find . -type f -name gradlew \
-            -not -path '*/.git/*' \
-            -not -path '*/build/*' \
-            -print -quit)
+          cd extracted/FilamentYarAndroid
 
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "::error::gradlew not found."
-            echo "Repository structure:"
-            find . -maxdepth 5 -type f | head -300
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
-          echo "Project directory: $PROJECT_DIR"
-
-          cd "$PROJECT_DIR"
-
-          if [ ! -f "settings.gradle" ] && \
-             [ ! -f "settings.gradle.kts" ]; then
-            echo "::error::Gradle settings file not found."
-            exit 1
-          fi
-
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-
-          APK_PATH=$(find app/build/outputs/apk/debug \
-            -type f -name "*.apk" -print -quit)
-
-          if [ -z "$APK_PATH" ]; then
-            echo "::error::APK file was not generated."
-            exit 1
-          fi
-
-          echo "APK_PATH=$PROJECT_DIR/$APK_PATH" >> "$GITHUB_ENV"
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FilamentYar-APK
-          path: ${{ env.APK_PATH }}
+          path: extracted/FilamentYarAndroid/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
