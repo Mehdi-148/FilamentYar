@@ -20,23 +20,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - uses: android-actions/setup-android@v3
+
       - name: Accept Android licenses
-        run: |
-          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        run: yes | sdkmanager --licenses || true
 
       - name: Install Android SDK
-        run: |
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract new project
+      - name: Extract project
         run: |
           mkdir project
-          unzip -q FilamentYar-Next-Android.zip -d project
+          unzip -q FilamentYar-Next-Android-FIXED.zip -d project
 
       - name: Build APK
         run: |
           cd project
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon clean assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
