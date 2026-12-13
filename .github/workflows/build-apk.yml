@@ -1,5 +1,5 @@
 
-name: Build FilamentYar APK
+name: FilamentYar Version 1 - Build APK
 
 on:
   workflow_dispatch:
@@ -12,19 +12,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract Project ZIP
+      - name: Extract FilamentYar Project
         run: |
-          mkdir -p extracted
+          mkdir -p project
 
-          for file in ./*.zip; do
-            [ -f "$file" ] || continue
-            unzip -oq "$file" -d extracted
-          done
+          unzip -oq FilamentYar-Version-1.zip -d project
 
-      - name: Set up JDK
+          echo "Project files:"
+          find project -maxdepth 4 -type f | head -200
+
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -37,20 +37,33 @@ jobs:
           packages: |
             platform-tools
 
-      - name: Install Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
         run: |
-          cd extracted/FilamentYarAndroid
+          SETTINGS=$(find project -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Gradle settings file not found."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+
+          echo "Building from: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
 
           gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: FilamentYar-APK
-          path: extracted/FilamentYarAndroid/app/build/outputs/apk/debug/*.apk
+          name: FilamentYar-Version-1-APK
+          path: project/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
